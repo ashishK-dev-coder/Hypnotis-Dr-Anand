@@ -1,0 +1,13 @@
+export { HeroSection } from "./HeroSection";
+export { TrainerSection } from "./TrainerSection";
+export { FeatureSection } from "./FeatureSection";
+export { TrustSection } from "./TrustSection";
+export { PreviewVideoSection } from "./PreviewVideoSection";
+export { VideoSection } from "./VideoSection";
+export { OutcomesSection } from "./OutcomesSection";
+export { CurriculumSection } from "./CurriculumSection";
+export { InclusionsSection } from "./InclusionsSection";
+export { BookingSection } from "./BookingSection";
+export { GallerySection } from "./GallerySection";
+export { FaqSection } from "./FaqSection";
+export { FinalCtaSection } from "./FinalCtaSection";

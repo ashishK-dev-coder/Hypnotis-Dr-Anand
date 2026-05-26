@@ -1,36 +1,117 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Dr. Anand Hypnosis Workshop — Landing Page
 
-## Getting Started
+Production landing page for **Dr. Anand Kharat** (Healing Light Hub). Modular Next.js sections, **MySQL** content + leads, **Cloudinary** assets with per-client folders and tags.
 
-First, run the development server:
+No visual editor — content lives in the database (seeded from `src/content/landing.defaults.ts`).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Stack
+
+- Next.js 16 (App Router) + React 19 + Tailwind CSS 4
+- Prisma + MySQL
+- Cloudinary (multi-client folder layout)
+- Zod (booking validation)
+
+## Change YouTube videos & testimonial text
+
+Edit **`src/content/youtube-videos.ts`** only:
+
+- Teaser video URL + start time  
+- Each testimonial card: **url**, **title**, **description**  
+- Section eyebrow + heading  
+
+Paste normal YouTube links or video IDs. No re-seed needed.
+
+## Project structure
+
+```text
+src/
+  content/
+    youtube-videos.ts  # ← All YouTube links
+  app/                 # Routes (page, booking API)
+  components/
+    layout/            # Announcement bar, footer
+    sections/          # One component per landing section
+    ui/                # Booking form, YouTube embed
+  config/site.ts       # CLIENT_SLUG, Cloudinary paths
+  content/             # Default copy (seed + fallback)
+  lib/
+    cloudinary/        # Upload + URL builder
+    db/                # Prisma client
+    page/              # Load + resolve images from DB
+prisma/schema.prisma   # clients, landing_pages, media_assets, leads
+public/images/         # Local images until moved to Cloudinary
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Deploy on Vercel (demo, no database)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+No MySQL needed. Leave `DATABASE_URL` unset. See **[docs/VERCEL.md](docs/VERCEL.md)**.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Quick start
 
-## Learn More
+```bash
+cp .env.example .env
+# Set DATABASE_URL, CLOUDINARY_*, CLIENT_SLUG
 
-To learn more about Next.js, take a look at the following resources:
+npm install
+npm run db:push
+npm run db:seed
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Without `DATABASE_URL`, the site still renders using `landing.defaults.ts`. Bookings return a message but are not stored.
 
-## Deploy on Vercel
+## Environment variables
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Variable | Purpose |
+|----------|---------|
+| `DATABASE_URL` | MySQL connection string |
+| `CLIENT_SLUG` | `dr-anand-hypnosis` — Cloudinary folder + DB client row |
+| `APP_ENV` | `production` or `staging` — first segment of Cloudinary path |
+| `CLOUDINARY_*` | Image delivery and uploads |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Cloudinary layout
+
+Assets upload to:
+
+```text
+{APP_ENV}/{CLIENT_SLUG}/landing-page/{assetKey}
+```
+
+Tags on every upload:
+
+- `client:dr-anand-hypnosis`
+- `env:production`
+- `type:landing-page`
+- `asset:{assetKey}`
+
+Store **`public_id`** in `media_assets`, not full URLs. The app builds optimized URLs via `src/lib/cloudinary/url.ts`.
+
+Example `assetKey` values: `trainer-photo`, `gallery-workshop-1`, `feature-image`.
+
+## Database
+
+| Table | Role |
+|-------|------|
+| `clients` | One row per brand/client |
+| `landing_pages` | JSON content for all sections |
+| `page_layout` | Section order and visibility |
+| `media_assets` | Cloudinary `public_id` per asset key |
+| `leads` | Booking form submissions |
+
+Update copy: edit `landing_pages.content` JSON in MySQL or re-run seed after changing defaults.
+
+## Hostinger deployment
+
+1. Create MySQL database in hPanel.
+2. Set env vars on the Node.js app.
+3. `npm install && npm run build`
+4. `npm run db:push && npm run db:seed` (once)
+5. Start with PM2: `pm2 start npm --name dr-anand-hypnosis -- start`
+
+## Adding another client later
+
+1. New `CLIENT_SLUG` in env (separate deploy or multi-tenant routing).
+2. Seed a new `clients` row + `landing_pages` content.
+3. Cloudinary folder automatically isolates under `{env}/{slug}/`.

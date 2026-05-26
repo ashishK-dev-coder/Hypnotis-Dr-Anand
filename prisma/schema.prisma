@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+/// Multi-tenant root — one row per client brand (e.g. dr-anand-hypnosis)
+model Client {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  landingPages LandingPage[]
+  mediaAssets  MediaAsset[]
+  leads        Lead[]
+
+  @@map("clients")
+}
+
+/// Landing page copy + structured sections (JSON matches src/types/landing.ts)
+model LandingPage {
+  id        String   @id @default(cuid())
+  clientId  String   @map("client_id")
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  slug      String   @default("main")
+  content   Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  layoutSections PageLayoutSection[]
+
+  @@unique([clientId, slug])
+  @@map("landing_pages")
+}
+
+model PageLayoutSection {
+  id            String      @id
+  landingPageId String      @map("landing_page_id")
+  landingPage   LandingPage @relation(fields: [landingPageId], references: [id], onDelete: Cascade)
+  sectionType   String      @map("section_type")
+  sortOrder     Int         @map("sort_order")
+  isVisible     Boolean     @default(true) @map("is_visible")
+
+  @@map("page_layout")
+}
+
+/// Cloudinary public_id registry — never store full URLs here
+model MediaAsset {
+  id        String   @id @default(cuid())
+  clientId  String   @map("client_id")
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  assetKey  String   @map("asset_key")
+  publicId  String   @map("public_id")
+  context   String   @default("landing-page")
+  tags      Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([clientId, assetKey])
+  @@map("media_assets")
+}
+
+model Lead {
+  id        BigInt   @id @default(autoincrement())
+  clientId  String   @map("client_id")
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  fullName  String   @map("full_name")
+  email     String
+  phone     String
+  seats     Int      @default(1)
+  source    String?
+  userAgent String?  @map("user_agent") @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("leads")
+}
